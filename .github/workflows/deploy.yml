@@ -1,0 +1,43 @@
+
+name: Go-Notes CI/CD
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Obter codigo
+        uses: actions/checkout@v4
+
+      - name: Preparar Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Testar aplicacao
+        run: go test ./...
+
+      - name: Compilar aplicacao
+        run: go build -v ./...
+
+      - name: Atualizar Ubuntu por SSH
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          port: ${{ secrets.DEPLOY_PORT }}
+          script: |
+            cd /home/aluno/go-notes
+            git pull --ff-only origin main
+            go build -o go-notes-app .
+            sudo systemctl restart go-notes
